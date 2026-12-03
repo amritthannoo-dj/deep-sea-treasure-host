@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Deep Sea – Lost Treasures</title>
+<style>
+:root{--cyan:#66e4ef;--gold:#ffd36a;--panel:rgba(3,17,32,.86)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#031426;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;touch-action:none}
+canvas{display:block}#ui{position:fixed;inset:0;pointer-events:none}
+.top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.pill{background:rgba(2,14,27,.78);border:1px solid rgba(130,220,240,.24);border-radius:13px;padding:8px 11px;backdrop-filter:blur(8px);font-size:12px;box-shadow:0 5px 20px #00101e55}
+.brand{font-weight:900;letter-spacing:.08em;color:#d9faff;font-size:13px}.brand span{color:var(--gold)}
+.stats{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.stat b{color:var(--gold);font-size:14px}
+#message{position:absolute;top:78px;left:50%;transform:translateX(-50%);padding:8px 13px;border-radius:12px;background:#041b2ddd;border:1px solid #7beaff55;font-size:12px;text-align:center;max-width:90%;white-space:normal}
+#bars{position:absolute;left:12px;top:74px;width:min(180px,42vw);display:grid;gap:7px}.barbox{font-size:10px;color:#d9f5ff}.bar{height:7px;background:#17364b;border-radius:8px;overflow:hidden;margin-top:3px}.fill{height:100%;width:100%;background:linear-gradient(90deg,#37c6d6,#9cf6ed);transition:width .2s}.fill.oxygen{background:linear-gradient(90deg,#ffb34d,#ffdf81)}.fill.health{background:linear-gradient(90deg,#e84f5f,#ff9a9a)}
+#controls{position:absolute;bottom:15px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-end}
+#stick{width:122px;height:122px;border-radius:50%;background:#b8ecff18;border:2px solid #b7eaff55;position:relative;pointer-events:auto;touch-action:none;box-shadow:inset 0 0 25px #66dfff18}
+#knob{position:absolute;width:48px;height:48px;border-radius:50%;left:35px;top:35px;background:#9eeaff55;border:2px solid #c5f7ff;box-shadow:0 0 18px #43dfff66}
+.actions{display:grid;grid-template-columns:repeat(2,66px);gap:8px;pointer-events:auto}
+.action{height:58px;border-radius:17px;border:1px solid #8deaff88;background:#06243bdd;color:#fff;font-weight:800;font-size:11px;box-shadow:0 5px 18px #00101e88;touch-action:manipulation}
+.action.primary{background:#086174e8;border-color:#8af5ff}.action.gold{background:#6d4a0be8;border-color:#ffdb83}
+#hint{position:absolute;bottom:145px;left:50%;transform:translateX(-50%);font-size:11px;color:#d4f8ff;text-align:center;text-shadow:0 2px 5px #001}
+.modal{pointer-events:auto;position:absolute;inset:0;background:linear-gradient(180deg,#031426dd,#031426f2);display:flex;align-items:center;justify-content:center;padding:18px}
+.card{width:min(520px,100%);max-height:90%;overflow:auto;background:linear-gradient(145deg,#0b2b43f5,#041625f5);border:1px solid #7eeaff55;border-radius:22px;padding:22px;box-shadow:0 18px 60px #0009}
+h1{font-size:clamp(25px,7vw,42px);line-height:1.05;margin:0 0 8px;letter-spacing:-.04em}h1 span{color:var(--gold)}h2{margin:0 0 10px;font-size:22px}p{color:#c5deeb;line-height:1.5;font-size:13px}
+.btn{border:0;border-radius:13px;padding:13px 16px;background:linear-gradient(100deg,#0b9eb0,#08748f);color:#fff;font-weight:900;width:100%;font-size:14px;margin-top:9px}
+.btn.secondary{background:#16374c;border:1px solid #6eb4ca}.btn.gold{background:linear-gradient(100deg,#9b6811,#d99a28);color:#fff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.item{background:#0b2639;border:1px solid #4b829966;border-radius:13px;padding:10px;font-size:12px}.item b{display:block;color:#ffe09a;margin-bottom:4px}.item small{color:#b8d2e0}
+#shoplist{display:grid;gap:8px}.shoprow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border-radius:12px;background:#0b2639;border:1px solid #4b829966;font-size:12px}.shoprow button{border:0;border-radius:9px;background:#167b91;color:white;padding:8px 10px;font-weight:800;white-space:nowrap}
+.hidden{display:none!important}
+@keyframes rewardPop{0%{transform:translate(-50%,12px) scale(.82);opacity:0}18%{transform:translate(-50%,0) scale(1.06);opacity:1}78%{transform:translate(-50%,0) scale(1);opacity:1}100%{transform:translate(-50%,-9px) scale(.98);opacity:0}}
+#message.reward{animation:rewardPop .95s ease-out} .shop-preview{display:flex;align-items:center;gap:10px;background:#082238;border:1px solid #65dbea55;border-radius:12px;padding:9px;margin:8px 0 12px;color:#d7faff;font-size:11px}.shop-preview b{color:#ffdc83}
+@media(max-width:430px){.top{top:8px;left:8px;right:8px}.pill{padding:7px 9px}.brand{font-size:11px}.stat{font-size:10px}#bars{left:9px;top:68px}.actions{grid-template-columns:repeat(2,59px)}.action{height:53px}#stick{width:112px;height:112px}#knob{left:31px;top:31px}#hint{bottom:132px}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="ui">
+ <div class="top">
+  <div class="pill brand">DEEP SEA <span>• LOST TREASURES</span></div>
+  <div class="stats">
+   <div class="pill stat">GOLD <b id="money">0</b></div>
+   <div class="pill stat">BAG <b id="bag">0/12</b></div>
+   <div class="pill stat">DEPTH <b id="depth">0m</b></div>
+  </div>
+ </div>
+ <div id="bars">
+  <div class="barbox">OXYGEN <div class="bar"><div class="fill oxygen" id="oxygenbar"></div></div></div>
+  <div class="barbox">DIVER HEALTH <div class="bar"><div class="fill health" id="healthbar"></div></div></div>
+ </div>
+ <div id="message">Explore the reef. Collect treasure and watch for sharks.</div>
+ <div id="hint">Left joystick: swim • Drag right side: look around</div>
+ <div id="controls">
+  <div id="stick"><div id="knob"></div></div>
+  <div class="actions">
+   <button class="action primary" id="dive">DIVE</button>
+   <button class="action" id="rise">RISE</button>
+   <button class="action gold" id="collect">COLLECT</button>
+   <button class="action" id="boat">BOAT</button>
+  </div>
+ </div>
+ <div class="modal" id="start">
+  <div class="card">
+   <div class="brand">OCEAN EXPEDITION • 01</div>
+   <h1>DEEP SEA<br><span>LOST TREASURES</span></h1>
+   <p>Set out from your exploration vessel, dive into mysterious waters, recover lost treasures and return before your oxygen runs out. Watch for sharks!</p>
+   <div class="grid">
+    <div class="item"><b>🧭 Explore</b><small>Search reefs, wrecks and caves</small></div>
+    <div class="item"><b>🦈 Survive</b><small>Avoid sharks and manage oxygen</small></div>
+    <div class="item"><b>💰 Trade</b><small>Sell treasure at your ship</small></div>
+    <div class="item"><b>⚙ Upgrade</b><small>Improve your diving equipment</small></div>
+   </div>
+   <button class="btn" id="startbtn">START EXPEDITION</button>
+   <p style="font-size:10px;margin-bottom:0">Mobile: use the joystick to swim, drag the right side to turn, and use the action buttons. Desktop: WASD / arrows, mouse drag, E to collect.</p>
+   <p style="font-size:9px;margin-bottom:0">3D shark model: vinish.dev, CC BY 4.0. Shipwreck model: tevy, CC0 1.0.</p>
+  </div>
+ </div>
+ <div class="modal hidden" id="boatmodal">
+  <div class="card">
+   <div class="brand">YOUR EXPLORATION VESSEL</div><h2>Back aboard!</h2>
+   <p id="boatstats">Your treasure is ready to unload.</p>
+   <div class="grid">
+    <div class="item"><b>🪙 Sell treasure</b><small>Convert your haul into expedition funds.</small></div>
+    <div class="item"><b>🛠 Equipment</b><small>Prepare for longer, deeper dives.</small></div>
+   </div>
+   <button class="btn gold" id="sell">UNLOAD & SELL TREASURE</button>
+   <div class="shop-preview"><span style="font-size:24px">🤿</span><span><b>Live diver preview</b><br>Watch your diver and equipment on deck while you upgrade.</span></div><h2 style="font-size:16px;margin-top:18px">Equipment shop</h2>
+   <div id="shoplist"></div>
+   <button class="btn" id="redive">DIVE AGAIN</button>
+   <button class="btn secondary" id="closeboat">CLOSE</button>
+  </div>
+ </div>
+ <div class="modal hidden" id="unlockmodal">
+  <div class="card"><div class="brand">NEW EXPEDITION AREA</div><h2 id="unlocktitle">Location unlocked</h2><p id="unlockdesc"></p><button class="btn" id="unlockok">LET'S EXPLORE</button></div>
+ </div>
+ <div class="modal hidden" id="gameover">
+  <div class="card"><div class="brand">EXPEDITION REPORT</div><h2>Dive ended</h2><p id="endtext">Your oxygen ran out. Return to the ship to prepare for another dive.</p><button class="btn" id="restart">RETURN TO VESSEL</button></div>
+ </div>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const $=id=>document.getElementById(id);
+let scene,camera,renderer,clock,diver,ship,shark,treasures=[],bubbles=[],fish=[],rocks=[],wreckGroup=null,sharkModel=null,wreckModel=null;
+let mode='intro',money=0,bag=0,bagCap=12,oxygen=100,health=100,depth=0,speed=5,oxygenMax=100,protection=0,waterMaterial=null;
+let yaw=0,pitch=-0.12,joy={x:0,y:0},keys={},lastCollect=0,location=0,inventory=[],sharkCooldown=0,worldTime=0;
+let swimVelocity=new THREE.Vector3(),lastWaterCue=0,dropSerial=0;
+let audioCtx=null,masterGain=null,musicGain=null,ambientGain=null,lastSharkCue=0;
+const locations=[
+ {name:'Coral Reef',depth:18,unlock:0,desc:'A bright reef with scattered coins, jewellery and small relics.'},
+ {name:'Pirate Ship',depth:38,unlock:180,desc:'A forgotten pirate wreck holding valuable gold and rare artefacts.'},
+ {name:'Lost Cargo',depth:62,unlock:500,desc:'A damaged cargo vessel. Watch for larger sharks around the containers.'},
+ {name:'Deep Caves',depth:95,unlock:1100,desc:'Dark underwater passages filled with rare discoveries.'},
+ {name:'Lost City',depth:140,unlock:2400,desc:'Ancient ruins at the edge of the deep. Only expert divers should enter.'}
+];
+const upgrades=[
+ {id:'bag',name:'Expanded treasure bag',desc:'+8 carrying capacity',cost:100,apply(){bagCap+=8}},
+ {id:'tank',name:'High-capacity oxygen tank',desc:'+35% oxygen per dive',cost:140,apply(){oxygenMax+=35;oxygen=oxygenMax}},
+ {id:'fins',name:'Streamlined dive fins',desc:'Swim faster',cost:160,apply(){speed+=1.2}},
+ {id:'suit',name:'Reinforced dive suit',desc:'More protection from sharks',cost:220,apply(){protection=Math.min(3,protection+1)}},
+ {id:'light',name:'Deep-water flashlight',desc:'Brighter visibility in dark areas',cost:190,apply(){scene.fog.density=Math.max(.006,scene.fog.density-.0015)}}
+];
+function initAudio(){
+ if(audioCtx){if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});return}
+ const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+ audioCtx=new AC();
+ // A shared compressor and conservative master level prevent peaks from clipping on phones.
+ const limiter=audioCtx.createDynamicsCompressor();limiter.threshold.value=-20;limiter.knee.value=18;limiter.ratio.value=4;limiter.attack.value=.012;limiter.release.value=.22;limiter.connect(audioCtx.destination);
+ masterGain=audioCtx.createGain();masterGain.gain.value=.24;masterGain.connect(limiter);
+ musicGain=audioCtx.createGain();musicGain.gain.value=.42;musicGain.connect(masterGain);
+ ambientGain=audioCtx.createGain();ambientGain.gain.value=.12;ambientGain.connect(masterGain);
+ if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});
+ // Smooth, low-volume ambient music pad: no harsh sawtooth tones or abrupt noise loop.
+ const filter=audioCtx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=520;filter.Q.value=.45;filter.connect(musicGain);
+ [55,82.41,110,164.81,220].forEach((hz,i)=>{
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.type='sine';o.frequency.value=hz;g.gain.value=[.16,.075,.055,.026,.012][i];
+  o.connect(g);g.connect(filter);o.start();
+ });
+ const slow=audioCtx.createOscillator(),slowGain=audioCtx.createGain();
+ slow.frequency.value=.055;slowGain.gain.value=150;slow.connect(slowGain);slowGain.connect(filter.frequency);slow.start();
+ // Soft underwater air/bubble ambience, heavily filtered and faded at the loop boundary.
+ const size=audioCtx.sampleRate*4,buf=audioCtx.createBuffer(1,size,audioCtx.sampleRate),data=buf.getChannelData(0);
+ for(let i=0;i<size;i++){const fade=Math.min(1,i/1200,(size-i)/1200);data[i]=(Math.random()*2-1)*.055*Math.max(0,fade)}
+ const noise=audioCtx.createBufferSource(),low=audioCtx.createBiquadFilter();noise.buffer=buf;noise.loop=true;low.type='lowpass';low.frequency.value=150;noise.connect(low);low.connect(ambientGain);noise.start();
+}
+function soundEffect(kind){
+ if(!audioCtx)return;
+ const now=audioCtx.currentTime;
+ if(kind==='splash'||kind==='bubble'||kind==='hit'){
+  const duration=kind==='splash'?.72:kind==='bubble'?.42:.58;
+  const size=Math.floor(audioCtx.sampleRate*duration),buf=audioCtx.createBuffer(1,size,audioCtx.sampleRate),data=buf.getChannelData(0);
+  for(let i=0;i<size;i++){const t=i/size;data[i]=(Math.random()*2-1)*(kind==='splash'?.22:.12)*(1-t)*(kind==='bubble'?Math.sin(Math.PI*t):1)}
+  const src=audioCtx.createBufferSource(),f=audioCtx.createBiquadFilter(),gain=audioCtx.createGain();src.buffer=buf;f.type='lowpass';f.frequency.value=kind==='splash'?950:kind==='hit'?420:1250;gain.gain.setValueAtTime(kind==='hit'?.42:.25,now);gain.gain.exponentialRampToValueAtTime(.001,now+duration);src.connect(f);f.connect(gain);gain.connect(masterGain||audioCtx.destination);src.start(now);return;
+ }
+ const o=audioCtx.createOscillator(),g=audioCtx.createGain(),filter=audioCtx.createBiquadFilter();
+ o.connect(filter);filter.connect(g);g.connect(masterGain||audioCtx.destination);filter.type='lowpass';filter.frequency.value=kind==='collect'?1800:260;
+ if(kind==='collect'){
+  o.type='sine';o.frequency.setValueAtTime(660,now);o.frequency.exponentialRampToValueAtTime(990,now+.16);
+  g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(.075,now+.035);g.gain.exponentialRampToValueAtTime(.0001,now+.34);
+  o.start(now);o.stop(now+.36);
+ }else{
+  o.type='sine';o.frequency.setValueAtTime(78,now);o.frequency.exponentialRampToValueAtTime(48,now+.65);
+  g.gain.setValueAtTime(.0001,now);g.gain.linearRampToValueAtTime(.035,now+.12);g.gain.linearRampToValueAtTime(.0001,now+.72);
+  o.start(now);o.stop(now+.75);
+ }
+}
+function init(){
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x72c7d9);scene.fog=new THREE.FogExp2(0x075071,.009);
+ camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,900);
+ renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(renderer.domElement);
+ scene.add(new THREE.HemisphereLight(0x9cecff,0x061522,1.25));
+ const sun=new THREE.DirectionalLight(0xc5efff,3.1);sun.position.set(-40,70,20);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-90;sun.shadow.camera.right=90;sun.shadow.camera.top=90;sun.shadow.camera.bottom=-90;sun.shadow.bias=-.00025;scene.add(sun);
+ const rim=new THREE.DirectionalLight(0x36b9e5,1.45);rim.position.set(35,-5,-45);scene.add(rim);
+ const fill=new THREE.PointLight(0x087eaa,22,95,2);fill.position.set(-12,-10,8);scene.add(fill);
+ for(let i=0;i<7;i++){const beam=new THREE.Mesh(new THREE.CylinderGeometry(1.1,5,42,16,1,true),new THREE.MeshBasicMaterial({color:0x9cecff,transparent:true,opacity:.035,side:THREE.DoubleSide,depthWrite:false}));beam.position.set(-34+i*11,-15,-28-i*3);beam.rotation.z=.12;beam.rotation.x=.08;scene.add(beam)}
+ const waterMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{uTime:{value:0}},vertexShader:'varying vec2 vUv; void main(){vUv=uv; vec3 p=position; p.z+=sin(p.x*.035+uTime*.7)*.22+cos(p.y*.027-uTime*.55)*.18; gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);}',fragmentShader:'uniform float uTime; varying vec2 vUv; void main(){float a=sin(vUv.x*210.0+uTime*1.1)*cos(vUv.y*170.0-uTime*.8);float b=sin((vUv.x+vUv.y)*95.0-uTime*.45);float caustic=pow(max(0.0,a*b),5.0);vec3 col=mix(vec3(0.005,0.12,0.19),vec3(0.12,0.48,0.57),.42+caustic*.22);gl_FragColor=vec4(col,.30+caustic*.08);}'});waterMaterial=waterMat;const water=new THREE.Mesh(new THREE.PlaneGeometry(1000,1000,48,48),waterMat);water.rotation.x=-Math.PI/2;water.position.y=0;scene.add(water);
+ const seabed=new THREE.Mesh(new THREE.PlaneGeometry(500,500),new THREE.MeshStandardMaterial({color:0x183d43,roughness:1}));seabed.rotation.x=-Math.PI/2;seabed.position.y=-34;scene.add(seabed);
+ addSeafloor();createShip();createDiver();createShark();createTreasures();createFish();createBubbles();enhanceSceneDetails();loadDetailedModels();
+ clock=new THREE.Clock();window.addEventListener('resize',resize);bindControls();animate();
+}
+function mat(c,rough=.8,metal=0){return new THREE.MeshStandardMaterial({color:c,roughness:rough,metalness:metal})}
+function box(parent,x,y,z,sx,sy,sz,m){let o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(x,y,z);parent.add(o);return o}
+function sphere(parent,x,y,z,r,m){let o=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),m);o.position.set(x,y,z);parent.add(o);return o}
+function addSeafloor(){
+ const sand=new THREE.MeshStandardMaterial({color:0x514c3d,roughness:1}),rockM=[0x343f42,0x46504d,0x59605a,0x303b40].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.96}));
+ const coralM=[0x8c554c,0xb17a4d,0x6d7770,0x557b78].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.82}));
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(190,190,48,48),sand);floor.rotation.x=-Math.PI/2;floor.position.y=-33.6;scene.add(floor);
+ for(let i=0;i<115;i++){
+  const x=(Math.random()-.5)*125,z=(Math.random()-.5)*125,r=.55+Math.random()*2.5;
+  const rock=new THREE.Mesh(new THREE.IcosahedronGeometry(r,1),rockM[i%rockM.length]);
+  rock.position.set(x,-33.2+r*.28,z);rock.scale.set(.8+Math.random()*1.5,.35+Math.random()*.8,.8+Math.random()*1.4);rock.rotation.set(Math.random(),Math.random()*3,Math.random());scene.add(rock);rocks.push({object:rock,radius:r*1.05});
+ }
+ for(let i=0;i<48;i++){
+  const x=(Math.random()-.5)*115,z=(Math.random()-.5)*115,h=1.2+Math.random()*3.2;
+  const coral=new THREE.Group();coral.position.set(x,-33,z);scene.add(coral);
+  for(let b=0;b<5;b++){
+   const len=h*(.45+Math.random()*.7),rad=.09+Math.random()*.12;
+   const branch=new THREE.Mesh(new THREE.CylinderGeometry(rad*.35,rad,len,7),coralM[i%4]);
+   branch.position.set((Math.random()-.5)*.9,len*.42,(Math.random()-.5)*.8);branch.rotation.z=(Math.random()-.5)*.65;branch.rotation.x=(Math.random()-.5)*.5;coral.add(branch);
+   const tip=new THREE.Mesh(new THREE.SphereGeometry(rad*1.05,7,6),coralM[i%4]);tip.position.copy(branch.position).add(new THREE.Vector3(0,len*.5,0));coral.add(tip);
+  }
+ }
+ // Large broken wreck silhouette on the distant seabed
+ const wreck=new THREE.Group();wreckGroup=wreck;wreck.position.set(19,-31,-43);wreck.rotation.y=-.38;scene.add(wreck);
+ const timber=new THREE.MeshStandardMaterial({color:0x40382d,roughness:1}),rust=new THREE.MeshStandardMaterial({color:0x55483a,roughness:.95});
+ const keel=new THREE.Mesh(new THREE.BoxGeometry(17,1.1,5),timber);keel.position.y=.4;wreck.add(keel);
+ for(let i=0;i<15;i++){const plank=new THREE.Mesh(new THREE.BoxGeometry(1.05,.35,5.7),i%2?timber:rust);plank.position.set(-7+i,1.1,0);plank.rotation.z=(Math.random()-.5)*.22;wreck.add(plank)}
+ for(let i=0;i<8;i++){const rib=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,4.2,7),timber);rib.position.set(-7+i*2,1.4,0);rib.rotation.z=Math.PI/2;wreck.add(rib)}
+ for(let i=0;i<4;i++){const mast=new THREE.Mesh(new THREE.CylinderGeometry(.12,.2,5+Math.random()*2,8),rust);mast.position.set(-5+i*3,3,Math.random()*2-1);mast.rotation.z=(Math.random()-.5)*.5;wreck.add(mast)}
+ rocks.push({object:wreck,radius:9.5});
+}
+function createShip(){
+ ship=new THREE.Group();ship.position.set(0,0,-12);scene.add(ship);
+ const hull=new THREE.MeshStandardMaterial({color:0x332c2a,roughness:.78,metalness:.12}),wood=new THREE.MeshStandardMaterial({color:0x805b3c,roughness:.88}),trim=new THREE.MeshStandardMaterial({color:0xb28a50,roughness:.58}),paint=new THREE.MeshStandardMaterial({color:0xd0c8b5,roughness:.72}),dark=new THREE.MeshStandardMaterial({color:0x182a32,roughness:.4});
+ const body=new THREE.Mesh(new THREE.SphereGeometry(1,32,18),hull);body.scale.set(6.4,1.25,12.5);body.position.y=-.55;ship.add(body);
+ const deck=new THREE.Mesh(new THREE.BoxGeometry(12,.35,22.5),wood);deck.position.y=.72;ship.add(deck);
+ for(let z=-10;z<=10;z+=1.25){const seam=new THREE.Mesh(new THREE.BoxGeometry(11.7,.025,.035),trim);seam.position.set(0,.91,z);ship.add(seam)}
+ for(let side of [-1,1]){
+  for(let z=-9;z<=9;z+=2.2){const rail=new THREE.Mesh(new THREE.CylinderGeometry(.065,.065,.9,8),trim);rail.position.set(side*5.7,1.25,z);ship.add(rail)}
+  const gunwale=new THREE.Mesh(new THREE.BoxGeometry(.18,.18,20),trim);gunwale.position.set(side*5.7,1.75,0);ship.add(gunwale);
+  for(let z=-8;z<=8;z+=3){const port=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,.08,20),trim);port.rotation.z=Math.PI/2;port.position.set(side*5.95,-.25,z);ship.add(port);const glass=new THREE.Mesh(new THREE.CircleGeometry(.2,20),dark);glass.rotation.y=side*Math.PI/2;glass.position.set(side*6,-.25,z);ship.add(glass)}
+ }
+ const cabin=new THREE.Mesh(new THREE.BoxGeometry(6.5,2.5,6),paint);cabin.position.set(0,2.05,-4.5);ship.add(cabin);
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(7,.35,6.5),dark);roof.position.set(0,3.5,-4.5);ship.add(roof);
+ for(let x=-2.2;x<=2.2;x+=2.2){const win=new THREE.Mesh(new THREE.BoxGeometry(1.35,.85,.08),dark);win.position.set(x,2.3,-1.46);ship.add(win);const frame=new THREE.Mesh(new THREE.BoxGeometry(1.5,.12,.12),trim);frame.position.set(x,2.78,-1.4);ship.add(frame)}
+ const mast=new THREE.Mesh(new THREE.CylinderGeometry(.16,.23,9,12),wood);mast.position.set(0,5.3,2);ship.add(mast);
+ const yard=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,7,10),trim);yard.rotation.z=Math.PI/2;yard.position.set(0,7.2,2);ship.add(yard);
+ const sail=new THREE.Mesh(new THREE.PlaneGeometry(5.8,4.2,8,8),new THREE.MeshStandardMaterial({color:0xc8bda0,side:THREE.DoubleSide,roughness:1}));sail.position.set(0,6.9,2.1);ship.add(sail);
+ const flag=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.75),new THREE.MeshStandardMaterial({color:0x963e32,side:THREE.DoubleSide}));flag.position.set(.8,9.6,2);ship.add(flag);
+}
+function createDiver(){
+ diver=new THREE.Group();scene.add(diver);
+ const suit=new THREE.MeshStandardMaterial({color:0xb84b2d,roughness:.68}),black=new THREE.MeshStandardMaterial({color:0x182a31,roughness:.62}),rubber=new THREE.MeshStandardMaterial({color:0x101a20,roughness:.8}),yellow=new THREE.MeshStandardMaterial({color:0xc5a34d,metalness:.55,roughness:.35}),glass=new THREE.MeshStandardMaterial({color:0x62b8c8,metalness:.72,roughness:.13});
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.8,6,16),suit);torso.position.y=.45;diver.add(torso);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.39,20,16),black);head.position.y=1.45;diver.add(head);
+ const mask=new THREE.Mesh(new THREE.SphereGeometry(.27,20,14),glass);mask.scale.set(1,.78,.48);mask.position.set(0,1.48,.31);diver.add(mask);
+ const rim=new THREE.Mesh(new THREE.TorusGeometry(.29,.055,8,24),rubber);rim.position.set(0,1.48,.34);diver.add(rim);
+ const tank=new THREE.Mesh(new THREE.CylinderGeometry(.23,.25,1.35,16),yellow);tank.position.set(0,.55,-.48);diver.add(tank);
+ for(let side of [-1,1]){
+  const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.14,.62,4,10),suit);arm.position.set(side*.52,.45,0);arm.rotation.z=side*.28;diver.add(arm);
+  const glove=new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),rubber);glove.position.set(side*.65,-.02,.08);diver.add(glove);
+  const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.16,.62,4,10),black);leg.position.set(side*.2,-.48,0);leg.rotation.z=side*.08;diver.add(leg);
+  const boot=new THREE.Mesh(new THREE.BoxGeometry(.3,.16,.48),rubber);boot.position.set(side*.2,-.96,.15);diver.add(boot);
+  const fin=new THREE.Mesh(new THREE.BoxGeometry(.42,.09,.78),new THREE.MeshStandardMaterial({color:0xd48b28,roughness:.6}));fin.position.set(side*.2,-1.04,.5);fin.rotation.x=-.12;diver.add(fin);
+ }
+ for(let y of [.85,.25]){const strap=new THREE.Mesh(new THREE.TorusGeometry(.43,.045,7,24),rubber);strap.position.y=y;strap.rotation.x=Math.PI/2;diver.add(strap)}
+ diver.position.set(0,-3,-1);diver.visible=false;
+}
+function createShark(){
+ shark=new THREE.Group();scene.add(shark);
+ const skin=new THREE.MeshStandardMaterial({color:0x526c7b,roughness:.52}),belly=new THREE.MeshStandardMaterial({color:0xb8c5c8,roughness:.68}),finMat=new THREE.MeshStandardMaterial({color:0x405866,roughness:.58}),eye=new THREE.MeshStandardMaterial({color:0x070d10,roughness:.2});
+ const body=new THREE.Mesh(new THREE.SphereGeometry(1,28,18),skin);body.scale.set(2.55,.72,.78);shark.add(body);
+ const underside=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),belly);underside.scale.set(2.05,.36,.69);underside.position.y=-.36;shark.add(underside);
+ const dorsal=new THREE.Mesh(new THREE.ConeGeometry(.72,1.55,4),finMat);dorsal.position.set(-.15,1.02,0);dorsal.rotation.z=-.22;shark.add(dorsal);
+ for(let side of [-1,1]){const pectoral=new THREE.Mesh(new THREE.ConeGeometry(.48,1.55,4),finMat);pectoral.position.set(.1,-.38,side*.72);pectoral.rotation.x=side*.55;pectoral.rotation.z=1.1;shark.add(pectoral);const eyeBall=new THREE.Mesh(new THREE.SphereGeometry(.095,12,10),eye);eyeBall.position.set(1.62,.13,side*.57);shark.add(eyeBall)}
+ const tail=new THREE.Group();tail.position.x=-2.35;shark.add(tail);
+ for(let side of [-1,1]){const lobe=new THREE.Mesh(new THREE.ConeGeometry(.48,1.65,4),finMat);lobe.position.set(-.55,side*.65,0);lobe.rotation.z=side*.42;tail.add(lobe)}
+ const snout=new THREE.Mesh(new THREE.ConeGeometry(.48,1.15,16),skin);snout.rotation.z=-Math.PI/2;snout.position.x=2.55;shark.add(snout);
+ shark.position.set(18,-14,-20);shark.visible=false;
+}
+function createTreasures(){
+ const gold=mat(0xffc43d,.24,.72),silver=mat(0xc6dce6,.22,.8),gem=mat(0x21d6ca,.18,.4),wood=mat(0x69442c);
+ for(let i=0;i<36;i++){
+  let g=new THREE.Group();let type=i%5;
+  if(type===0){let coin=new THREE.Mesh(new THREE.CylinderGeometry(.36,.36,.09,20),gold);coin.rotation.x=Math.PI/2;g.add(coin)}
+  else if(type===1){let gemm=new THREE.Mesh(new THREE.OctahedronGeometry(.42),gem);gemm.scale.set(.8,1.2,.8);g.add(gemm)}
+  else if(type===2){box(g,0,0,0,.9,.65,.7,wood);box(g,0,.34,0,1,.12,.78,gold);for(let s of [-1,1])box(g,s*.34,.42,0,.08,.1,.8,gold)}
+  else if(type===3){let ring=new THREE.Mesh(new THREE.TorusGeometry(.36,.12,10,24),gold);g.add(ring);sphere(g,0,.34,0,.19,gem)}
+  else{let coin=new THREE.Mesh(new THREE.CylinderGeometry(.27,.27,.08,18),silver);coin.rotation.x=Math.PI/2;g.add(coin)}
+  let x=(Math.random()-.5)*70,z=(Math.random()-.5)*75-5;g.position.set(x,-31+Math.random()*1.2,z);g.userData={value:[10,18,45,28,14][type],type,got:false};scene.add(g);treasures.push(g);
+ }
+}
+function createFish(){
+ for(let i=0;i<24;i++){
+  const f=new THREE.Group(),color=[0x4faaa9,0xc18d4c,0x7894ae,0xd1b56c][i%4],m=new THREE.MeshStandardMaterial({color,roughness:.48,metalness:.08});
+  const body=new THREE.Mesh(new THREE.SphereGeometry(.34,16,12),m);body.scale.set(1.5,.72,.62);f.add(body);
+  const tail=new THREE.Mesh(new THREE.ConeGeometry(.28,.72,4),m);tail.rotation.z=Math.PI/2;tail.position.x=-.65;f.add(tail);
+  const dorsal=new THREE.Mesh(new THREE.ConeGeometry(.18,.4,4),m);dorsal.position.y=.32;dorsal.rotation.z=.12;f.add(dorsal);
+  const eyeMat=new THREE.MeshBasicMaterial({color:0x071014});for(let side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),eyeMat);eye.position.set(.32,.08,side*.19);f.add(eye)}
+  f.position.set((Math.random()-.5)*75,-8-Math.random()*22,(Math.random()-.5)*75);f.userData.phase=Math.random()*6.28;scene.add(f);fish.push(f);
+ }
+}
+function createBubbles(){let m=new THREE.MeshBasicMaterial({color:0xb9f8ff,transparent:true,opacity:.45});for(let i=0;i<70;i++){let b=new THREE.Mesh(new THREE.SphereGeometry(.07+Math.random()*.08,8,6),m);b.position.set((Math.random()-.5)*65,-Math.random()*30,(Math.random()-.5)*65);scene.add(b);bubbles.push(b)}}
+
+
+function loadDetailedModels(){
+ const loader=new GLTFLoader();
+ // CC0 cargo-ship wreck; retain the built-in wreck if the remote file fails.
+ loader.load('https://tevy.dev/models/shipwreck-midship/v1/lod1.glb',g=>{
+  wreckModel=g.scene;wreckModel.position.set(19,-33,-43);wreckModel.rotation.y=-.38;wreckModel.scale.setScalar(1.05);
+  wreckModel.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+  scene.add(wreckModel);if(wreckGroup)wreckGroup.visible=false;
+ },undefined,e=>console.warn('Shipwreck model unavailable; using built-in wreck.',e));
+ // Shark model is CC BY 4.0; its creator is credited on the title screen.
+ loader.load('https://models.vinish.dev/sealife/shark.glb',g=>{
+  sharkModel=new THREE.Group();const model=g.scene;model.scale.setScalar(1.75);model.rotation.y=Math.PI;
+  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+  sharkModel.add(model);scene.add(sharkModel);shark.visible=false;
+ },undefined,e=>console.warn('Shark model unavailable; using built-in shark.',e));
+}
+function enhanceSceneDetails(){
+ // Add layered construction details so the main expedition assets have more depth and believable silhouettes.
+ const brass=new THREE.MeshStandardMaterial({color:0x9b7844,metalness:.72,roughness:.34});
+ const darkMetal=new THREE.MeshStandardMaterial({color:0x172b34,metalness:.62,roughness:.42});
+ const leather=new THREE.MeshStandardMaterial({color:0x332b25,roughness:.9});
+ const steel=new THREE.MeshStandardMaterial({color:0x84979b,metalness:.7,roughness:.3});
+ const suitTrim=new THREE.MeshStandardMaterial({color:0xe0a34d,metalness:.28,roughness:.5});
+ // Ship: add visible hull strakes, deck fittings, rope rigging and cabin hardware.
+ for(let side of [-1,1]){
+  for(let y of [-.95,-.55,-.15]){
+   const rail=new THREE.Mesh(new THREE.CylinderGeometry(.055,.07,22,8),leather);
+   rail.rotation.x=Math.PI/2;rail.position.set(side*5.25,y,-12);ship.add(rail);
+  }
+  for(let z=-8;z<=8;z+=2.7){
+   const cleat=new THREE.Mesh(new THREE.BoxGeometry(.48,.12,.18),brass);cleat.position.set(side*4.9,.98,z);ship.add(cleat);
+  }
+  const rope=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,9,7),leather);
+  rope.position.set(side*2.6,5.2,2);rope.rotation.z=side*.38;ship.add(rope);
+ }
+ for(let x=-5;x<=5;x+=1.1){
+  const plankLine=new THREE.Mesh(new THREE.BoxGeometry(.025,.018,21.8),brass);
+  plankLine.position.set(x,.91,0);ship.add(plankLine);
+ }
+ for(let z=-8;z<=8;z+=4){
+  const bollard=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.42,10),brass);
+  bollard.position.set(0,1.05,z);ship.add(bollard);
+ }
+ const wheel=new THREE.Group();wheel.position.set(0,2.0,-1.3);ship.add(wheel);
+ const hub=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.2,16),brass);hub.rotation.x=Math.PI/2;wheel.add(hub);
+ const rim=new THREE.Mesh(new THREE.TorusGeometry(.55,.055,8,28),leather);rim.rotation.x=Math.PI/2;wheel.add(rim);
+ for(let i=0;i<8;i++){const spoke=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.95,6),brass);spoke.rotation.z=i*Math.PI/4;spoke.rotation.x=Math.PI/2;wheel.add(spoke)}
+ // Diver: regulator, hose loops, tank valves, pressure gauge, reinforced joints and boot buckles.
+ const hoseCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(.16,1.02,-.48),new THREE.Vector3(.55,.95,-.5),new THREE.Vector3(.68,.5,-.15),new THREE.Vector3(.46,.35,.22)]);
+ const hose=new THREE.Mesh(new THREE.TubeGeometry(hoseCurve,28,.045,8,false),darkMetal);diver.add(hose);
+ const valve=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.18,12),brass);valve.position.set(0,1.28,-.48);diver.add(valve);
+ const gauge=new THREE.Group();gauge.position.set(.53,.28,.24);diver.add(gauge);
+ const gaugeBody=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.08,20),brass);gaugeBody.rotation.x=Math.PI/2;gauge.add(gaugeBody);
+ const gaugeFace=new THREE.Mesh(new THREE.CircleGeometry(.125,24),new THREE.MeshStandardMaterial({color:0xd7e1d9,roughness:.8}));gaugeFace.position.z=.046;gauge.add(gaugeFace);
+ const gaugeNeedle=new THREE.Mesh(new THREE.BoxGeometry(.012,.095,.012),new THREE.MeshBasicMaterial({color:0xb33a28}));gaugeNeedle.position.set(0,.025,.058);gaugeNeedle.rotation.z=-.45;gauge.add(gaugeNeedle);
+ const regulator=new THREE.Mesh(new THREE.SphereGeometry(.13,14,10),darkMetal);regulator.position.set(0,1.18,.46);diver.add(regulator);
+ for(let side of [-1,1]){
+  const shoulder=new THREE.Mesh(new THREE.SphereGeometry(.19,12,10),suitTrim);shoulder.position.set(side*.48,.72,0);diver.add(shoulder);
+  const knee=new THREE.Mesh(new THREE.SphereGeometry(.17,12,10),darkMetal);knee.position.set(side*.2,-.66,.02);diver.add(knee);
+  const buckle=new THREE.Mesh(new THREE.BoxGeometry(.16,.12,.035),brass);buckle.position.set(side*.2,-.95,.39);diver.add(buckle);
+ }
+ // Shark: gill slits, lateral line, stronger pectoral shaping, eye highlights and mouth detail.
+ const gillMat=new THREE.MeshStandardMaterial({color:0x263d49,roughness:.82});
+ for(let side of [-1,1]){
+  for(let i=0;i<5;i++){
+   const slit=new THREE.Mesh(new THREE.CapsuleGeometry(.035,.27,3,6),gillMat);
+   slit.position.set(.75-i*.19,-.02,side*.69);slit.rotation.z=-.16;shark.add(slit);
+  }
+  const glint=new THREE.Mesh(new THREE.SphereGeometry(.027,8,6),new THREE.MeshBasicMaterial({color:0xe7faff}));
+  glint.position.set(1.65,.17,side*.635);shark.add(glint);
+ }
+ const lateral=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(-1.8,.1,.73),new THREE.Vector3(-.7,.12,.78),new THREE.Vector3(.5,.08,.75),new THREE.Vector3(1.6,.06,.58)]),32,.018,5,false),steel);shark.add(lateral);
+ const mouth=new THREE.Mesh(new THREE.TorusGeometry(.34,.045,6,20,Math.PI),gillMat);mouth.position.set(2.3,-.23,0);mouth.rotation.y=Math.PI/2;shark.add(mouth);
+ for(let i=0;i<9;i++){const tooth=new THREE.Mesh(new THREE.ConeGeometry(.045,.13,5),new THREE.MeshStandardMaterial({color:0xe8e4d8,roughness:.45}));tooth.position.set(2.43,-.25+(i-4)*.075,.31);tooth.rotation.z=Math.PI;shark.add(tooth)}
+ // Fish: tail peduncles, paired pectoral fins and fine gill marks.
+ fish.forEach((f,i)=>{
+  const bodyColor=[0x4faaa9,0xc18d4c,0x7894ae,0xd1b56c][i%4];
+  const fin=new THREE.MeshStandardMaterial({color:bodyColor,roughness:.58,side:THREE.DoubleSide});
+  for(let side of [-1,1]){
+   const pectoral=new THREE.Mesh(new THREE.BufferGeometry(),fin);
+   const shape=new THREE.Shape();shape.moveTo(0,0);shape.quadraticCurveTo(.3,.22,.55,.02);shape.quadraticCurveTo(.28,-.12,0,0);
+   const geo=new THREE.ShapeGeometry(shape,8);pectoral.geometry=geo;pectoral.position.set(.02,-.03,side*.17);pectoral.rotation.y=side*.7;f.add(pectoral);
+   const gill=new THREE.Mesh(new THREE.CapsuleGeometry(.012,.13,2,5),darkMetal);gill.position.set(.12,0,side*.23);gill.rotation.z=.12;f.add(gill);
+  }
+ });
+ // A few sea fans and sponges give the reef a more varied silhouette.
+ const reefPalette=[0xb05d54,0xd18b61,0x5b9b91,0x8b7eaf].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.86}));
+ for(let i=0;i<22;i++){
+  const fan=new THREE.Group();fan.position.set((Math.random()-.5)*112,-32.7,(Math.random()-.5)*112);scene.add(fan);
+  const h=1.2+Math.random()*2.4,m=reefPalette[i%reefPalette.length];
+  for(let j=0;j<7;j++){
+   const angle=(j/6-.5)*1.8,curve=new THREE.CatmullRomCurve3([new THREE.Vector3(0,0,0),new THREE.Vector3(Math.sin(angle)*h*.32,h*.48,0),new THREE.Vector3(Math.sin(angle)*h,h,0)]);
+   fan.add(new THREE.Mesh(new THREE.TubeGeometry(curve,12,.045,6,false),m));
+  }
+  const sponge=new THREE.Mesh(new THREE.CylinderGeometry(.18,.28,.7,10),m);sponge.position.set(.42,.35,.12);fan.add(sponge);
+ }
+}
+
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
+function bindControls(){
+ const stick=$('stick'),knob=$('knob');let active=false,cx=0,cy=0;
+ function move(e){let r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.min(42,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);joy.x=Math.cos(a)*len/42;joy.y=Math.sin(a)*len/42;knob.style.transform=`translate(${joy.x*36}px,${joy.y*36}px)`}
+ stick.addEventListener('pointerdown',e=>{active=true;stick.setPointerCapture(e.pointerId);move(e)});stick.addEventListener('pointermove',e=>{if(active)move(e)});function release(){active=false;joy.x=joy.y=0;knob.style.transform=''}
+ stick.addEventListener('pointerup',release);stick.addEventListener('pointercancel',release);
+ let look=false,lastX=0,lastY=0;renderer.domElement.addEventListener('pointerdown',e=>{if(e.clientX>innerWidth*.38){look=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)}});renderer.domElement.addEventListener('pointermove',e=>{if(look){yaw-=(e.clientX-lastX)*.006;pitch=Math.max(-.8,Math.min(.45,pitch+(e.clientY-lastY)*.003));lastX=e.clientX;lastY=e.clientY}});renderer.domElement.addEventListener('pointerup',()=>look=false);renderer.domElement.addEventListener('pointercancel',()=>look=false);
+ $('dive').onclick=()=>{if(mode==='diving'){diver.position.y=Math.max(-locations[location].depth-8,diver.position.y-1.4);soundEffect('bubble')}};$('rise').onclick=()=>{if(mode==='diving'){diver.position.y=Math.min(-1,diver.position.y+1.4);soundEffect('bubble')}};
+ $('collect').onclick=collectNearby;$('boat').onclick=returnToBoat;
+ $('startbtn').onclick=()=>{initAudio();soundEffect('splash');mode='diving';diver.visible=true;diver.position.set(0,-4,-1);swimVelocity.set(0,0,0);yaw=0;$('start').classList.add('hidden');msg('Dive started! Search the seabed for treasure.');};
+ $('sell').onclick=()=>{let total=inventory.reduce((a,v)=>a+v,0);money+=total;inventory=[];bag=0;updateHUD();$('boatstats').textContent=`Treasure sold for ${total} gold. Your bag is empty and ready for another dive.`;msg(`Sold your treasure for ${total} gold.`);unlockCheck();renderShop()};
+ $('redive').onclick=()=>{if(mode==='boat'){soundEffect('splash');mode='diving';diver.visible=true;diver.position.set(0,-4,-1);swimVelocity.set(0,0,0);oxygen=oxygenMax;health=100;$('boatmodal').classList.add('hidden');msg('Back underwater. Good hunting!')}};
+ $('closeboat').onclick=()=>$('boatmodal').classList.add('hidden');
+ $('unlockok').onclick=()=>$('unlockmodal').classList.add('hidden');
+ $('restart').onclick=()=>{mode='boat';$('gameover').classList.add('hidden');openBoat()};
+ window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')collectNearby()});window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+}
+function msg(t){const el=$('message');el.classList.remove('reward');el.textContent=t;if(/collected|sold|purchased|dropped/i.test(t)){void el.offsetWidth;el.classList.add('reward')}}
+function updateHUD(){$('money').textContent=money;$('bag').textContent=`${bag}/${bagCap}`;$('depth').textContent=Math.max(0,Math.round(-diver.position.y))+'m';$('oxygenbar').style.width=(oxygen/oxygenMax*100)+'%';$('healthbar').style.width=health+'%'}
+function collectNearby(){if(mode!=='diving')return;let near=null,dist=4;for(let t of treasures){if(!t.userData.got){let d=t.position.distanceTo(diver.position);if(d<dist){dist=d;near=t}}}if(near){if(bag>=bagCap){msg('Your treasure bag is full! Return to the ship.');return}near.userData.got=true;near.visible=false;bag++;inventory.push(near.userData.value);soundEffect('collect');msg(`Treasure collected! +${near.userData.value} gold value.`);updateHUD()}else msg('Swim closer to a treasure and tap COLLECT.')}
+function dropCarriedTreasure(){if(inventory.length===0)return;const count=Math.min(inventory.length,Math.max(1,Math.ceil(inventory.length*.3)));let dropped=0;for(let i=0;i<count;i++){const index=Math.floor(Math.random()*inventory.length),value=inventory.splice(index,1)[0];const item=new THREE.Group(),coin=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.09,20),mat(0xffc43d,.22,.75));coin.rotation.x=Math.PI/2;item.add(coin);item.position.set(diver.position.x+(Math.random()-.5)*3,diver.position.y+(Math.random()-.5)*1.4,diver.position.z+(Math.random()-.5)*3);item.userData={value,type:0,got:false,dropId:++dropSerial};scene.add(item);treasures.push(item);dropped++}bag=Math.max(0,bag-dropped);msg(`Shark hit! ${dropped} treasure ${dropped===1?'item':'items'} dropped nearby — collect it again!`);soundEffect('hit');updateHUD()}
+function returnToBoat(){if(mode!=='diving')return;let d=diver.position.distanceTo(new THREE.Vector3(0,-1,-12));if(d<13&&diver.position.y>-7){mode='boat';diver.visible=false;openBoat()}else{msg('Swim up to the ship to return. The BOAT button only works near the vessel.');}}
+function openBoat(){$('boatmodal').classList.remove('hidden');$('boatstats').textContent=`You are carrying ${bag} treasures worth ${inventory.reduce((a,v)=>a+v,0)} gold. Current funds: ${money} gold.`;renderShop()}
+function renderShop(){$('shoplist').innerHTML='';upgrades.forEach(u=>{let row=document.createElement('div');row.className='shoprow';let info=document.createElement('div');info.innerHTML=`<b>${u.name}</b><br><span style="color:#b8d2e0">${u.desc} • ${u.cost} gold</span>`;let b=document.createElement('button');b.textContent='BUY';b.disabled=money<u.cost;b.style.opacity=b.disabled?'.45':'1';b.onclick=()=>{if(money>=u.cost){money-=u.cost;u.apply();msg(`${u.name} purchased.`);updateHUD();renderShop()}};row.append(info,b);$('shoplist').append(row)})}
+function unlockCheck(){for(let i=location+1;i<locations.length;i++){if(money>=locations[i].unlock){location=i;$('unlocktitle').textContent=locations[i].name+' unlocked!';$('unlockdesc').textContent=locations[i].desc;$('unlockmodal').classList.remove('hidden');msg('New dive location unlocked!');break}}}
+function animate(){
+ requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);worldTime+=dt;if(waterMaterial)waterMaterial.uniforms.uTime.value=worldTime;
+ ship.position.y=Math.sin(worldTime*1.3)*.16;ship.rotation.z=Math.sin(worldTime*.65)*.006;
+ fish.forEach((f,i)=>{f.position.x+=Math.sin(worldTime*.8+i)*dt*.6;f.rotation.y=Math.sin(worldTime+i)*.4});
+ bubbles.forEach(b=>{b.position.y+=dt*(.6+b.scale.x);if(b.position.y>1)b.position.y=-32});
+ if(mode==='diving'){
+  if(worldTime-lastWaterCue>7){soundEffect('bubble');lastWaterCue=worldTime}
+  let forward=-(joy.y||((keys.w||keys.arrowup)?1:0)-((keys.s||keys.arrowdown)?1:0));
+  let sideways=joy.x||((keys.d||keys.arrowright)?1:0)-((keys.a||keys.arrowleft)?1:0);
+  let dx=Math.sin(yaw)*forward+Math.cos(yaw)*sideways,dz=Math.cos(yaw)*forward-Math.sin(yaw)*sideways;const inputLength=Math.hypot(dx,dz);if(inputLength>1){dx/=inputLength;dz/=inputLength}const targetVelocity=new THREE.Vector3(dx*speed,0,dz*speed);swimVelocity.lerp(targetVelocity,1-Math.exp(-4.8*dt));if(inputLength>.05){diver.rotation.y=Math.atan2(dx,dz);diver.position.y+=Math.sin(worldTime*7)*dt*.08}else{swimVelocity.multiplyScalar(Math.exp(-2.2*dt))}diver.position.x+=swimVelocity.x*dt;diver.position.z+=swimVelocity.z*dt;
+  diver.position.x=THREE.MathUtils.clamp(diver.position.x,-75,75);diver.position.z=THREE.MathUtils.clamp(diver.position.z,-80,65);diver.position.y=THREE.MathUtils.clamp(diver.position.y,-locations[location].depth-8,-1.2);
+  // Solid seabed collision: push the diver out of rocks and the large wreck instead of allowing clipping.
+  for(const obstacle of rocks){
+   const p=obstacle.object.position,dx=diver.position.x-p.x,dz=diver.position.z-p.z;
+   const distance=Math.hypot(dx,dz),minDistance=obstacle.radius+.72;
+   if(Math.abs(diver.position.y-p.y)<2.8&&distance<minDistance){
+    const safe=distance>.001?distance:1,scale=minDistance/safe;
+    diver.position.x=p.x+dx*scale;diver.position.z=p.z+dz*scale;
+   }
+  }
+  oxygen=Math.max(0,oxygen-dt*(.75+Math.max(0,-diver.position.y)/100));if(oxygen<=0){health-=dt*14;if(health<=0){mode='ended';$('endtext').textContent='You ran out of oxygen. Your carried treasure was lost. Return to the vessel and prepare another dive.';$('gameover').classList.remove('hidden')}}
+  let sharkTarget=diver.position.clone().add(new THREE.Vector3(Math.sin(worldTime*.42)*8.5,Math.sin(worldTime*.63)*2.8,Math.cos(worldTime*.42)*8.5));shark.visible=!sharkModel;shark.position.lerp(sharkTarget,dt*.12);shark.lookAt(diver.position);if(sharkModel){sharkModel.position.copy(shark.position);sharkModel.lookAt(diver.position)}sharkCooldown-=dt;const sharkDistance=shark.position.distanceTo(diver.position);if(sharkDistance<9&&worldTime-lastSharkCue>5){soundEffect('shark');lastSharkCue=worldTime}
+  if(shark.position.distanceTo(diver.position)<2.6&&sharkCooldown<=0){health=Math.max(0,health-(18-protection*5));sharkCooldown=3.8;dropCarriedTreasure();if(health<=0){mode='ended';$('endtext').textContent='A shark ended your dive. Your carried treasure was lost.';$('gameover').classList.remove('hidden')}}
+  if(bag>=bagCap)msg('BAG FULL! Return to the ship to sell your treasure.');
+  if(diver.position.distanceTo(new THREE.Vector3(0,-1,-12))<10&&diver.position.y>-7)msg('You are near the boat. Tap BOAT to unload and sell.');
+  camera.position.set(diver.position.x-Math.sin(yaw)*9,diver.position.y+4+pitch*5,diver.position.z-Math.cos(yaw)*9);let lookAt=diver.position.clone().add(new THREE.Vector3(Math.sin(yaw)*5,1,Math.cos(yaw)*5));camera.lookAt(lookAt);
+ }else if(mode==='boat'||mode==='intro'){camera.position.lerp(new THREE.Vector3(22,13,20),.025);camera.lookAt(0,0,-7);shark.visible=false;if(mode==='boat'&&$('boatmodal').classList.contains('hidden')===false){diver.visible=true;diver.position.set(0,1.1,-12);diver.rotation.y=Math.sin(worldTime*.7)*.04}else if(mode==='intro'){diver.visible=false}}
+ updateHUD();renderer.render(scene,camera);
+}
+init();
+</script>
+</body>
+</html>
